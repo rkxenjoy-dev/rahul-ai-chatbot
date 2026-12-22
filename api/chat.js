@@ -12,15 +12,17 @@ export default async function handler(req, res) {
         role: m.role === "model" ? "model" : "user",
         parts: [{ text: String(m.text || "").slice(0, 4000) }],
       }));
-      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent", {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents }),
       });
-      const data = await r.json();
+      const data = await r.json().catch(() => null);
       if (r.ok) {
         const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("");
         if (reply) return res.status(200).json({ reply });
+      } else {
+        return res.status(502).json({ error: "Gemini: " + (data?.error?.message || r.status) });
       }
     }
     const prompt = history.map((m) => (m.role === "model" ? "Assistant: " : "User: ") + String(m.text || "").slice(0, 1500)).join("\n") + "\nAssistant:";
