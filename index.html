@@ -45,12 +45,10 @@ async function ask(q){
   add(q,'user');history.push({role:'user',text:q});
   const t=add('Thinking...','bot typing');send.disabled=true;
   try{
-    const prompt=history.map(m=>(m.role==='model'?'Assistant: ':'User: ')+m.text).join('\n')+'\nAssistant:';
-    const system='You are RAHUL AI CHATBOT, a friendly helpful assistant made by Rahul. Reply in the same language as the user (English, Urdu, Roman Urdu or Hindi). Keep answers clear and helpful.';
-    const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai-fast&system='+encodeURIComponent(system));
-    const reply=(await r.text()).trim();
-    if(!r.ok||!reply||reply.startsWith('Free limit reached'))throw new Error('AI is busy. Wait 45 seconds and try again.');
-    t.classList.remove('typing');t.textContent=reply;history.push({role:'model',text:reply});
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history})});
+    const data=await r.json();
+    if(!r.ok)throw new Error(data.error||'Something went wrong');
+    t.classList.remove('typing');t.textContent=data.reply;history.push({role:'model',text:data.reply});
   }catch(e){t.classList.remove('typing');t.textContent='Sorry, error: '+e.message}
   send.disabled=false;input.focus();window.scrollTo(0,document.body.scrollHeight);
 }
