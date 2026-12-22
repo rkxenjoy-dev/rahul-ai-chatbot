@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAHUL AI CHATBOT</title>
+<meta name="description" content="Chat with RAHUL AI CHATBOT - ask anything in English, Urdu or Hindi.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:radial-gradient(circle at 10% 0%,#dbeafe 0,transparent 32%),radial-gradient(circle at 95% 10%,#ede9fe 0,transparent 28%),#f4f8ff;color:#1b2b45;min-height:100dvh;display:flex;flex-direction:column}
+header{padding:16px;text-align:center;background:rgba(255,255,255,.75);backdrop-filter:blur(10px);border-bottom:1px solid #dbe7f7;position:sticky;top:0;z-index:2}
+header h1{font-size:22px;letter-spacing:.5px}
+header p{font-size:13px;color:#71819a;margin-top:4px}
+#chat{flex:1;width:min(760px,100%);margin:0 auto;padding:18px 14px 110px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:86%;padding:12px 15px;border-radius:18px;line-height:1.55;font-size:15px;white-space:pre-wrap;word-break:break-word;box-shadow:0 4px 16px rgba(27,43,69,.06)}
+.bot{background:#fff;border:1px solid #e3ebf7;border-bottom-left-radius:6px;align-self:flex-start}
+.user{background:linear-gradient(135deg,#4e8cff,#7c5cff);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+.typing{color:#71819a;font-style:italic}
+form{position:fixed;left:0;right:0;bottom:0;padding:12px;background:rgba(244,248,255,.9);backdrop-filter:blur(10px)}
+.bar{width:min(760px,100%);margin:0 auto;display:flex;gap:10px}
+input{flex:1;padding:15px 17px;border-radius:999px;border:1px solid #cfdef3;font-size:16px;outline:none;background:#fff}
+input:focus{border-color:#4e8cff}
+button{padding:0 22px;border:0;border-radius:999px;background:linear-gradient(135deg,#4e8cff,#7c5cff);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55}
+.quick{width:min(760px,100%);margin:0 auto 10px;display:flex;gap:8px;flex-wrap:wrap}
+.quick button{padding:8px 13px;font-size:13px;background:#fff;color:#3566c9;border:1px solid #cfdef3}
+</style>
+</head>
+<body>
+<header><h1>🤖 RAHUL AI CHATBOT</h1><p>Ask anything — English, Urdu, Hindi</p></header>
+<main id="chat"><div class="msg bot">Assalam-o-Alaikum! I am RAHUL AI CHATBOT 😀 Ask me anything.</div></main>
+<form id="form">
+<div class="quick">
+<button type="button" data-q="Write a short attitude shayari for Rahul">Attitude Shayari</button>
+<button type="button" data-q="Give me a YouTube video idea">Video Idea</button>
+<button type="button" data-q="How can I earn money online?">Earn Online</button>
+</div>
+<div class="bar"><input id="input" placeholder="Type your message..." autocomplete="off"><button id="send">Send</button></div>
+</form>
+<script>
+const chat=document.getElementById('chat'),form=document.getElementById('form'),input=document.getElementById('input'),send=document.getElementById('send');
+const history=[];
+function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;chat.appendChild(d);window.scrollTo(0,document.body.scrollHeight);return d}
+async function ask(q){
+  add(q,'user');history.push({role:'user',text:q});
+  const t=add('Thinking...','bot typing');send.disabled=true;
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history})});
+    const data=await r.json();
+    if(!r.ok)throw new Error(data.error||'Something went wrong');
+    t.classList.remove('typing');t.textContent=data.reply;history.push({role:'model',text:data.reply});
+  }catch(e){t.classList.remove('typing');t.textContent='Sorry, error: '+e.message}
+  send.disabled=false;input.focus();window.scrollTo(0,document.body.scrollHeight);
+}
+form.addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(!q)return;input.value='';ask(q)});
+document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>ask(b.dataset.q));
+</script>
+</body>
+</html>
