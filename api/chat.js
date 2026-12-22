@@ -23,18 +23,11 @@ export default async function handler(req, res) {
         if (reply) return res.status(200).json({ reply });
       }
     }
-    const messages = [
-      { role: "system", content: system },
-      ...history.map((m) => ({ role: m.role === "model" ? "assistant" : "user", content: String(m.text || "").slice(0, 4000) })),
-    ];
-    const r = await fetch("https://text.pollinations.ai/openai", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "openai-fast", messages }),
-    });
-    const data = await r.json().catch(() => null);
-    const reply = data?.choices?.[0]?.message?.content;
-    if (!r.ok || !reply) return res.status(502).json({ error: "AI is busy. Try again in 1 minute." });
+    const prompt = history.map((m) => (m.role === "model" ? "Assistant: " : "User: ") + String(m.text || "").slice(0, 1500)).join("\n") + "\nAssistant:";
+    const url = "https://text.pollinations.ai/" + encodeURIComponent(prompt) + "?model=openai-fast&system=" + encodeURIComponent(system);
+    const r = await fetch(url, { signal: AbortSignal.timeout(50000) });
+    const reply = (await r.text()).trim();
+    if (!r.ok || !reply || reply.startsWith("Free limit reached")) return res.status(502).json({ error: "AI is busy. Wait 45 seconds and try again." });
     return res.status(200).json({ reply });
   } catch (e) {
     return res.status(502).json({ error: "Network error. Try again." });
